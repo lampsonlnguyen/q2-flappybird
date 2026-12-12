@@ -1,0 +1,108 @@
+name: Capture native gameplay for README
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/readme-screenshots.yml']
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y gcc make python3-pil
+      - name: Capture actual game renderer
+        run: |
+          make check
+          mkdir -p build/captures docs/screenshots
+          cat > build/readme-capture.c <<'C'
+          #include "app.h"
+          #include <stdio.h>
+          #include <stdlib.h>
+          #include <assert.h>
+          #define W SCREEN_W
+          #define H SCREEN_H
+          static u32 fb[W*H];
+          static void dump(const char *name){
+           char path[128]; snprintf(path,sizeof path,"build/captures/%s.ppm",name);
+           FILE *f=fopen(path,"wb"); assert(f);
+           fprintf(f,"P6\n%d %d\n255\n",W,H);
+           for(int y=0;y<H;y++) for(int x=0;x<W;x++){
+            u32 c=fb[x*H+H-1-y]; unsigned char rgb[3]={(unsigned char)(c>>16),(unsigned char)(c>>8),(unsigned char)c};
+            assert(fwrite(rgb,1,3,f)==3);
+           }
+           assert(fclose(f)==0);
+          }
+          int main(void){
+          FlappyApp a; app_init(&a,42u,5u); app_render(&a,fb,H); dump("ready");
+          assert(app_input(&a,"t d 185 160")); for(int i=0;i<18;i++) app_tick(&a,17); app_render(&a,fb,H); dump("gameplay");
+          return 0;
+          }
+          C
+          cc -O2 -std=c11 -Isrc -Icore build/readme-capture.c src/app.c src/render.c core/game_framework.c -o build/readme-capture
+          ./build/readme-capture
+          python3 - <<'PY'
+          from PIL import Image
+          from pathlib import Path
+          files=list(Path('build/captures').glob('*.ppm'))
+          assert len(files)==2
+          for p in files:
+              im=Image.open(p)
+              assert im.size==(375,320)
+              im.save(Path('docs/screenshots')/(p.stem+'.png'))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-readme-screenshots
+          path: docs/screenshots/*.png
+          if-no-files-found: error
+  publish:
+    needs: render
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-readme-screenshots
+          path: docs/screenshots
+      - name: Publish screenshot gallery
+        run: |
+          python3 - <<'PY'
+          import re, json
+          from pathlib import Path
+          names=json.loads("[[\"ready\",\"Flappy Bird start screen\"],[\"gameplay\",\"Flappy Bird during play\"]]")
+          marker='<!-- q2-readme-screenshots -->'
+          end='<!-- /q2-readme-screenshots -->'
+          lines=[marker,'## Screenshots','','Actual game renderer output at 375 × 320 (host capture).','','<p align="center">']
+          for name,title in names:
+              p=Path('docs/screenshots')/(name+'.png')
+              assert p.is_file()
+              lines.append(f'  <img src="{p.as_posix()}" width="300" alt="{title}">')
+          lines.extend(['</p>','',end,'',''])
+          section='\n'.join(lines)
+          p=Path('README.md')
+          t=p.read_text()
+          if marker in t:
+              assert end in t
+              i=t.index(marker)
+              j=t.index(end,i)+len(end)
+              t=t[:i]+section+t[j:].lstrip('\n')
+          else:
+              m=re.search(r'^## ',t,re.M)
+              assert m
+              t=t[:m.start()]+section+t[m.start():]
+          p.write_text(t)
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add README.md docs/screenshots/*.png
+          if ! git diff --cached --quiet; then
+            git commit -m 'docs: add native gameplay screenshots'
+            git push origin HEAD:main
+          fi
