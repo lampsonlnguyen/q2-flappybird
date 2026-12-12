@@ -2,6 +2,18 @@
 
 A standalone, SD-card-installable Flappy Bird-style game for the Shanling Q2 with [Q2 Pod custom firmware](https://github.com/DiamondBond/q2-pod). Inspired by [alxyng/flappybird](https://github.com/alxyng/flappybird), but implemented independently using the portable [Q2 Arcade game framework](https://github.com/lampsonlnguyen/q2-arcade).
 
+<!-- q2-readme-screenshots -->
+## Screenshots
+
+Actual game renderer output at 375 × 320 (host capture).
+
+<p align="center">
+  <img src="docs/screenshots/ready.png" width="300" alt="Flappy Bird start screen">
+  <img src="docs/screenshots/gameplay.png" width="300" alt="Flappy Bird during play">
+</p>
+
+<!-- /q2-readme-screenshots -->
+
 ## Features
 - Single-button flapping, scrolling pipe pairs, collision detection, score and persisted best score.
 - Fixed-step, allocation-free C gameplay using `Q2GameRunner` from Q2 Arcade.
