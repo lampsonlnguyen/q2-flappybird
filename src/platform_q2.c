@@ -22,8 +22,10 @@ enum { SYS_READ=4003,SYS_WRITE=4004,SYS_OPEN=4005,SYS_CLOSE=4006,
        O_WRONLY=1,O_RDWR=2,O_CREAT=0x100,O_TRUNC=0x200,O_CLOEXEC=0x80000,
        MSG_DONTWAIT=0x40,FRAME_MS=17 };
 #define INPUT_SOCKET "/tmp/q2-flappybird.input.sock"
-#define SAVE_FILE "/mnt/mmc/.flappybird/highscores"
-#define SAVE_TEMP "/mnt/mmc/.flappybird/highscores.new"
+#define Q2_APP_ID "flappybird"
+#include "q2_app_dir.h"
+#define SAVE_FILE q2_app_path("highscores")
+#define SAVE_TEMP q2_app_path("highscores.new")
 #define SAVE_MAGIC 0x51324642u
 static FlappyApp app;
 static volatile sig_atomic_t stopping;

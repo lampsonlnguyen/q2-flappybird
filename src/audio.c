@@ -16,6 +16,8 @@
 #include <sys/ioctl.h>
 #include <sys/mman.h>
 #include <unistd.h>
+#define Q2_APP_ID "flappybird"
+#include "q2_app_dir.h"
 
 enum { RATE = 44100, PERIOD = 256, EFFECTS = 4, MAX_FRAMES = 96000 };
 #define DAC "/dev/shanling_dac"
@@ -185,7 +187,7 @@ int audio_start(const char *app_path, const char *device, const char *volume) {
     for (int i = 0; i < EFFECTS; ++i) {
         read_wav(dir, i);
         /* Older launchers may supply only the executable basename. */
-        if (!samples[i].pcm) read_wav("/mnt/mmc/.flappybird", i);
+        if (!samples[i].pcm) read_wav(q2_app_dir(), i);
     }
     char usb[16];
     const char *dev = device && *device ? device : "plughw:0,0";
