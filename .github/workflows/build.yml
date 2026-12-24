@@ -49,7 +49,7 @@ jobs:
           path: dist/q2-flappybird.zip
           if-no-files-found: error
   release:
-    if: (startsWith(github.ref, 'refs/tags/v') || (github.ref == 'refs/heads/main' && (github.event.head_commit.message == 'Release v1.2.3' || github.event_name == 'workflow_dispatch')))
+    if: (startsWith(github.ref, 'refs/tags/v') || (github.ref == 'refs/heads/main' && (github.event.head_commit.message == 'Release v1.3.0' || github.event_name == 'workflow_dispatch')))
     needs: build
     runs-on: ubuntu-24.04
     permissions:
@@ -63,11 +63,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          RELEASE_TAG: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'v1.2.3' }}
+          RELEASE_TAG: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'v1.3.0' }}
         run: |
           if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
             # Fails if the file is already there: a published file is never replaced.
             gh release upload "$RELEASE_TAG" dist/q2-flappybird.zip
           else
-            gh release create "$RELEASE_TAG" dist/q2-flappybird.zip --target "$GITHUB_SHA" --generate-notes --title "$RELEASE_TAG"
+            gh release create "$RELEASE_TAG" dist/q2-flappybird.zip --target "$GITHUB_SHA" --generate-notes --notes "The game now follows the language set in Q2 Pod (System settings, Language), in 33 languages. The translations are part of the app. With Q2 Pod in English nothing changes." --title "$RELEASE_TAG"
           fi

@@ -44,3 +44,7 @@ The game plays `sfx_wing.wav` on flaps, `sfx_point.wav` after a pipe, `sfx_die.w
 
 ## Credits
 Mechanics and gameplay structure informed by alxyng's SDL Flappy Bird clone; no original code, sprites, or audio were copied. Q2 framework and platform adaptation from q2-arcade, GPL-3.0-or-later. See LICENSE.
+
+## Languages
+
+The game shows the language Q2 Pod is set to, in 33 languages, and carries its own translations. See [lang/README.md](lang/README.md) to correct one.
