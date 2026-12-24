@@ -3,6 +3,7 @@
  */
 #include "app.h"
 #include "font.h"
+#include "q2_lang.h"
 static void fill(u32 *d,unsigned s,int x,int y,int w,int h,u32 c) {
     if(x<0){w+=x;x=0;} if(y<0){h+=y;y=0;}
     if(x+w>SCREEN_W)w=SCREEN_W-x;
@@ -42,7 +43,22 @@ static void text(u32 *d,unsigned s,int x,int y,const char *str,u32 color,int sca
         x+=w;
     }
 }
+typedef struct { u32 *d; unsigned s; u32 color; } Ink;
+static void put(void *context,int x,int y,unsigned alpha){
+    const Ink *ink=context;
+    if(!q2_game_ui_safe_point(SCREEN_W,SCREEN_H,x,y))return;
+    u32 *p=ink->d+(unsigned)x*ink->s+SCREEN_H-1-y;
+    *p=q2l_blend(*p,ink->color,alpha);
+}
 static void centered(u32*d,unsigned s,int y,const char*str,u32 color,int scale){
+    const char *translated=q2l_tr(str);
+    if(translated){
+        Ink ink={d,s,color};
+        int size=q2l_fit(translated,scale==1?12:17,240);
+        q2l_draw(translated,size,(SCREEN_W-q2l_width(translated,size))/2,
+                 y+((scale==1?12:17)-q2l_height(size))/2,put,&ink);
+        return;
+    }
     text(d,s,(SCREEN_W-width(str,scale))/2,y,str,color,scale);
 }
 static void number(u32*d,unsigned s,int y,unsigned value,u32 color) {
